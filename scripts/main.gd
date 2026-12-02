@@ -2,7 +2,7 @@ extends Node3D
 ## LEONIDA CITY sobre el mapa real de GTA San Andreas (Godot 4).
 ## Mundo en streaming (chunks fusionados), peatones y trafico por nodos reales, policia, HUD, radio.
 
-const DATA_DIR := "C:/Users/Admin/Documents/saaaaa/godot_sa/data"
+const LocalMap := preload("res://scripts/local_map.gd")
 const STATIONS := ["RADIO LOS SANTOS", "PLAYBACK FM", "K-DST", "RADIO X", "BOUNCE FM", "K-JAH WEST", "SF-UR"]
 
 var assets: SAAssets
@@ -38,13 +38,18 @@ var perf_step := 0
 var chaos: Chaos
 
 func _ready() -> void:
-	assets = SAAssets.new(DATA_DIR)
+	var data_dir := LocalMap.data_dir()
+	if OS.get_cmdline_user_args().has("--costa") or not LocalMap.is_available(data_dir):
+		print("Leonida: Costa Violeta (sin mapa local listo o modo Costa solicitado).")
+		get_tree().change_scene_to_file.call_deferred("res://costa_violeta.tscn")
+		return
+	assets = SAAssets.new(data_dir)
 	day = DayNight.new()
 	add_child(day)
 	day.setup(self)
 	world = WorldStreamer.new()
 	add_child(world)
-	world.setup(assets, DATA_DIR)
+	world.setup(assets, data_dir)
 	player = Player.new()
 	add_child(player)
 	player.setup(assets, "fam1")
@@ -340,7 +345,11 @@ func _process(dt: float) -> void:
 				get_tree().quit()
 	if shot_at > 0.0 and _t > shot_at:
 		shot_at = -1.0
-		get_viewport().get_texture().get_image().save_png("C:/Users/Admin/Documents/saaaaa/leonida_godot/shot.png")
+		var image := get_viewport().get_texture().get_image()
+		if image != null and not image.is_empty():
+			var status := image.save_png("user://shot.png")
+			if status != OK:
+				push_warning("No se pudo guardar user://shot.png: %s" % error_string(status))
 		print("SHOT chunks=", world.stats["chunks"], " objs=", world.stats["objects"], " npcs=", get_tree().get_nodes_in_group("npc").size(), " cars=", get_tree().get_nodes_in_group("vehicle").size(), " incar=", player.in_car != null, " fps=", Engine.get_frames_per_second(), " res=", res_scale)
 		get_tree().quit()
 

@@ -6,3 +6,5 @@ shot*.png.import
 *.apk
 *.aab
 export_presets.cfg
+
+/data/

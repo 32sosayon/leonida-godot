@@ -1,7 +1,12 @@
 // Hornea los chunks del mapa de GTA SA a binarios que Godot carga al instante.
-// uso: node tools/bake_chunks.js   (lee ../godot_sa/data, escribe ./baked)
+// uso: node tools/bake_chunks.js   (lee ./data o LEONIDA_DATA_DIR, escribe ./baked)
 const fs = require('fs'), path = require('path');
-const DATA = path.join(__dirname, '..', '..', 'godot_sa', 'data'), OUT = path.join(__dirname, '..', 'baked');
+const DATA = path.resolve(process.env.LEONIDA_DATA_DIR?.trim() || path.join(__dirname, '..', 'data'));
+const OUT = path.join(__dirname, '..', 'baked');
+if (!fs.existsSync(path.join(DATA, 'world_chunks'))) {
+  console.error('No se encontró world_chunks en ' + DATA + '. Indica la carpeta extraída con LEONIDA_DATA_DIR.');
+  process.exit(1);
+}
 fs.mkdirSync(OUT, { recursive: true });
 const VEG = /bush|tree|palm|grass|plant|flower|weed|hedge|cactus|^sm_/;
 const models = new Map();
