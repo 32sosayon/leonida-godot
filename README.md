@@ -1,6 +1,6 @@
 # Leonida · Costa Violeta
 
-Importa `project.godot` en Godot 4 y pulsa F5. En Windows también puedes usar `JUGAR_LEONIDA.bat`, indicando la ruta de Godot con `GODOT` si no está en PATH.
+Importa `project.godot` en Godot 4 y pulsa F5. En Linux ejecuta `sh jugar.sh`. En Windows también puedes usar `JUGAR_LEONIDA.bat`, indicando la ruta de Godot con `GODOT` si no está en PATH.
 
 Sin datos externos, el proyecto abre Costa Violeta: WASD para moverte o conducir, F para subir o bajar, espacio para saltar/frenar y R para reiniciar. Los edificios, palmeras y farolas vienen del [mapa compartido de Bahía Omega](https://github.com/32sosayon/bahia-omega/tree/main/mapa_compartido), incluido para jugar sin conexión. También hay una versión procedural de respaldo.
 
