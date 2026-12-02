@@ -36,14 +36,29 @@ var _page_busy := false
 var _shader_solid: Shader
 var _shader_foliage: Shader
 
+static func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var parser := JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
+		return null
+	return parser.data
+
+static func has_local_data() -> bool:
+	var index: Variant = _read_json("res://baked/index.json")
+	var textures: Variant = _read_json("res://baked/textures.json")
+	return index is Array and not index.is_empty() and textures is Dictionary \
+		and textures.get("page") is float and textures["page"] >= 1 \
+		and textures.get("solid") is Array and textures.get("foliage") is Array
+
 func setup(p_assets: SAAssets, p_dir: String) -> void:
 	assets = p_assets
 	data_dir = p_dir
 	baked_dir = ProjectSettings.globalize_path("res://baked")
-	var idx = JSON.parse_string(FileAccess.get_file_as_string(baked_dir.path_join("index.json")))
+	var idx = _read_json(baked_dir.path_join("index.json"))
 	for k in idx:
 		available[str(k)] = true
-	var tl = JSON.parse_string(FileAccess.get_file_as_string(baked_dir.path_join("textures.json")))
+	var tl = _read_json(baked_dir.path_join("textures.json"))
 	page_size = int(tl["page"])
 	tex_lists = {"0": tl["solid"], "1": tl["foliage"]}
 	var code := "shader_type spatial;

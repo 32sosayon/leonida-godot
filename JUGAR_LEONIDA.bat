@@ -1,6 +1,16 @@
 @echo off
-title LEONIDA CITY - San Andreas (Godot 4)
-set GODOT=C:\Users\Admin\AppData\Local\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\godot.exe
+setlocal
+title LEONIDA CITY - Costa Violeta
 cd /d "%~dp0"
-if not exist ".godot\global_script_class_cache.cfg" "%GODOT%" --headless --path . --import
+if not defined GODOT (
+    where godot.exe >nul 2>nul
+    if not errorlevel 1 set "GODOT=godot.exe"
+)
+if not defined GODOT (
+    echo No encontre Godot. Abre project.godot con Godot 4 o configura GODOT con la ruta de godot.exe.
+    pause
+    exit /b 1
+)
+"%GODOT%" --headless --path . --import
+if errorlevel 1 exit /b 1
 start "" "%GODOT%" --rendering-driver opengl3 --path .
