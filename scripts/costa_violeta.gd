@@ -1,5 +1,6 @@
 extends Node3D
 
+const SharedMap := preload("res://mapa_compartido/mapa_compartido.gd")
 const START := Vector3(5.0, 1.0, 28.0)
 const CAR_START := Vector3(2.5, 0.67, 24.0)
 const ROUTE := [
@@ -26,6 +27,13 @@ var pitch := -0.22
 var speed := 0.0
 var elapsed := 0.0
 var checkpoint := 0
+const GHOST_PATH := "user://costa_ghost_v1.cfg"
+const GHOST_HZ := 10.0
+const GHOST_LIMIT := 6000
+var ghost := MeshInstance3D.new()
+var record := PackedVector4Array()
+var personal_best := PackedVector4Array()
+var best_seconds := 0.0
 var race_active := false
 var race_finished := false
 var rng := RandomNumberGenerator.new()
@@ -37,6 +45,17 @@ func _ready() -> void:
 	_build_district()
 	_build_actors()
 	_build_hud()
+	var shell := BoxMesh.new()
+	shell.size = Vector3(1.85, 0.76, 3.6)
+	var tint := StandardMaterial3D.new()
+	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint.albedo_color = Color(0.33, 0.93, 1.0, 0.34)
+	ghost.mesh = shell
+	ghost.material_override = tint
+	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ghost)
+	_load_ghost()
 	_reset()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -132,15 +151,17 @@ func _build_district() -> void:
 	for i in range(-21, 1):
 		for z: float in [-69.5, 62.5]:
 			_box(self, Vector3(i * 4.0, 0.005, z), Vector3(1.9, 0.022, 0.14), Color("#f8c878"))
-	var signs := ["HOTEL VIOLETA", "SALON LUNA", "PASEO AZUL", "CLUB MAREA", "RADIO COSTA", "CAFÉ PALMA"]
-	var tones := [Color("#e7aab6"), Color("#84c3b9"), Color("#ece0bf"), Color("#a2b5dc")]
-	for row in range(6):
-		var z := -54.0 + row * 21.0
-		for col in range(4):
-			var x := -18.0 - col * 20.5
-			_facade(Vector3(x, 0, z), rng.randf_range(9.0, 20.0), tones[(row + col) % 4], signs[row] if col == 0 else "")
-		_palm(Vector3(11.0, 0.0, z + 3.0), rng.randf_range(4.2, 6.5))
-		_lamp(Vector3(8.6, 0, z - 4.0), Color("#ffb1ae") if row % 2 == 0 else Color("#68d7ff"))
+	var shared: Dictionary = SharedMap.cargar("res://mapa_compartido/mapa_compartido.json")
+	if shared.is_empty():
+		_build_fallback_district()
+	else:
+		var coast: Dictionary = shared["distritos"]["costa_violeta"]
+		for e: Dictionary in coast["edificios"]:
+			_facade(Vector3(float(e["x"]), 0, float(e["z"])), float(e["alto"]), Color(str(e["tono"])), str(e.get("letrero", "")))
+		for p: Dictionary in coast["palmeras"]:
+			_palm(Vector3(float(p["x"]), 0, float(p["z"])), float(p["alto"]))
+		for l: Dictionary in coast["farolas"]:
+			_lamp(Vector3(float(l["x"]), 0, float(l["z"])), Color(str(l["color"])))
 	for i in 30:
 		_box(self, Vector3(27.8, 0.34, -75 + i * 5.1), Vector3(0.23, 0.75, 0.23), Color("#826d78"))
 	_box(self, Vector3(27.8, 0.72, -1), Vector3(0.23, 0.11, 149), Color("#826d78"))
@@ -151,6 +172,17 @@ func _build_district() -> void:
 	for z: float in [-83.5, 77.0]:
 		var boundary := _box(self, Vector3(-42, 0.6, z), Vector3(144, 1.3, 0.3), paving, true)
 		boundary.hide()
+
+func _build_fallback_district() -> void:
+	var signs := ["HOTEL VIOLETA", "SALON LUNA", "PASEO AZUL", "CLUB MAREA", "RADIO COSTA", "CAFÉ PALMA"]
+	var tones := [Color("#e7aab6"), Color("#84c3b9"), Color("#ece0bf"), Color("#a2b5dc")]
+	for row in range(6):
+		var z := -54.0 + row * 21.0
+		for col in range(4):
+			var x := -18.0 - col * 20.5
+			_facade(Vector3(x, 0, z), rng.randf_range(9.0, 20.0), tones[(row + col) % 4], signs[row] if col == 0 else "")
+		_palm(Vector3(11.0, 0.0, z + 3.0), rng.randf_range(4.2, 6.5))
+		_lamp(Vector3(8.6, 0, z - 4.0), Color("#ffb1ae") if row % 2 == 0 else Color("#68d7ff"))
 
 func _facade(at: Vector3, height: float, tint: Color, title: String) -> void:
 	var b := Node3D.new()
@@ -299,6 +331,8 @@ func _reset() -> void:
 	race_finished = false
 	checkpoint = 0
 	elapsed = 0.0
+	record.clear()
+	ghost.hide()
 	beacon.hide()
 	pivot.position = START + Vector3.UP * 0.55
 
@@ -355,6 +389,7 @@ func _toggle_vehicle() -> void:
 		heading = car.rotation.y
 		if not race_active and not race_finished:
 			race_active = true
+			_capture_ghost_frame()
 			_show_checkpoint()
 
 func _walk(input: Vector2, dt: float) -> void:
@@ -396,16 +431,69 @@ func _show_checkpoint() -> void:
 	beacon.rotation.y = PI * 0.5 if checkpoint in [1, 3] else 0.0
 	beacon.show()
 
+func _capture_ghost_frame() -> void:
+	var at := car.position
+	record.append(Vector4(at.x, at.y, at.z, car.rotation.y))
+
+func _draw_ghost(t: float) -> void:
+	var f := t * GHOST_HZ
+	var index := floori(f)
+	if personal_best.is_empty() or index >= personal_best.size():
+		ghost.hide()
+		return
+	var a := personal_best[index]
+	var b := personal_best[mini(index + 1, personal_best.size() - 1)]
+	var blend := f - float(index)
+	ghost.position = Vector3(a.x, a.y, a.z).lerp(Vector3(b.x, b.y, b.z), blend)
+	ghost.rotation.y = lerp_angle(a.w, b.w, blend)
+	ghost.show()
+
+func _valid_ghost(seconds: float, frames: PackedVector4Array) -> bool:
+	if not is_finite(seconds) or seconds <= 0.0 or seconds * GHOST_HZ >= GHOST_LIMIT:
+		return false
+	if frames.size() != floori(seconds * GHOST_HZ) + 1:
+		return false
+	for frame in frames:
+		if not frame.is_finite() or Vector3(frame.x, frame.y, frame.z).length_squared() > 1.0e8:
+			return false
+	return true
+
+func _load_ghost() -> void:
+	var file := ConfigFile.new()
+	if file.load(GHOST_PATH) != OK:
+		return
+	var frames: Variant = file.get_value("record", "frames", PackedVector4Array())
+	var seconds: Variant = file.get_value("record", "seconds", 0.0)
+	if frames is PackedVector4Array and (seconds is float or seconds is int) and _valid_ghost(float(seconds), frames):
+		personal_best = frames
+		best_seconds = float(seconds)
+
+func _save_ghost() -> void:
+	if (best_seconds > 0.0 and elapsed >= best_seconds) or not _valid_ghost(elapsed, record):
+		return
+	personal_best = record.duplicate()
+	best_seconds = elapsed
+	var file := ConfigFile.new()
+	file.set_value("record", "frames", personal_best)
+	file.set_value("record", "seconds", best_seconds)
+	if file.save(GHOST_PATH) != OK:
+		push_warning("No se pudo guardar el fantasma de Costa Violeta.")
+
 func _update_race(dt: float) -> void:
 	if not race_active:
 		return
 	elapsed += dt
+	while record.size() <= floori(elapsed * GHOST_HZ) and record.size() < GHOST_LIMIT:
+		_capture_ghost_frame()
+	_draw_ghost(elapsed)
 	if not driving or car.position.distance_to(ROUTE[checkpoint]) >= 5.0:
 		return
 	checkpoint += 1
 	if checkpoint == ROUTE.size():
 		race_active = false
 		race_finished = true
+		_save_ghost()
+		ghost.hide()
 		beacon.hide()
 	else:
 		_show_checkpoint()
@@ -417,4 +505,6 @@ func _update_hud() -> void:
 		status.text = "Control %d/%d · %.1f s · %03d km/h" % [checkpoint + 1, ROUTE.size(), elapsed, roundi(absf(speed) * 3.6)]
 	else:
 		status.text = "Sube al coche rosa para iniciar la contrarreloj"
+	if best_seconds > 0.0:
+		status.text += " · Récord %.2f s" % best_seconds
 	detail.text = "WASD  Conducir   ESPACIO  Freno de mano   F  Salir detenido   R  Reiniciar" if driving else "WASD  Caminar   RATÓN  Cámara   F  Subir   ESPACIO  Saltar   R  Reiniciar"

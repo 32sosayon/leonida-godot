@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="title">
+<title id="title">LEONIDA · COSTA VIOLETA: FANTASMA CONTRARRELOJ</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#18274d"/><stop offset="1" stop-color="#c66f91"/></linearGradient></defs>
+<rect width="900" height="420" fill="url(#sky)"/><circle cx="725" cy="133" r="73" fill="#ffe1b1"/>
+<path fill="#253457" d="M0 247h69v-28h35v28h57v-55h41v55h232v-25h40v25h22v-78h48v36h26v42h39v-39h48v39h38v-27h22v27h50v-47h39v47h94v173H0z"/>
+<path fill="#1b2237" d="M360 420l230-173h60L520 420z"/><path fill="none" stroke="#76e5ff" stroke-width="3" stroke-dasharray="14 14" d="M444 420l174-173"/>
+<path d="M609 359h-88l-4-20 20-7 12-13h28l17 13 14 8z" fill="#ff7598" stroke="#fff3e4" stroke-width="3"/>
+<path d="M683 310h-64l-3-13 15-6 7-9h22l10 9 13 5z" fill="#76e5ff" fill-opacity=".5" stroke="#76e5ff" stroke-width="2"/>
+<rect x="34" y="41" width="560" height="130" rx="13" fill="#141e32" fill-opacity=".92"/>
+<g font-family="sans-serif"><text x="59" y="77" fill="#76e5ff" font-size="20" letter-spacing="3">LEONIDA · COSTA VIOLETA</text><text x="58" y="118" fill="white" font-size="34" font-weight="bold">FANTASMA CONTRARRELOJ</text><text x="59" y="150" fill="#ece1ee" font-size="19">Tu mejor vuelta  ·  Rival sin colisión</text><text x="28" y="394" fill="white" font-size="16">ILUSTRACIÓN ORIGINAL</text></g>
+</svg>
