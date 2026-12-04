@@ -1,5 +1,6 @@
 extends Node3D
 
+const SharedMap := preload("res://mapa_compartido/mapa_compartido.gd")
 const START := Vector3(5.0, 1.0, 28.0)
 const CAR_START := Vector3(2.5, 0.67, 24.0)
 const ROUTE := [
@@ -132,15 +133,17 @@ func _build_district() -> void:
 	for i in range(-21, 1):
 		for z: float in [-69.5, 62.5]:
 			_box(self, Vector3(i * 4.0, 0.005, z), Vector3(1.9, 0.022, 0.14), Color("#f8c878"))
-	var signs := ["HOTEL VIOLETA", "SALON LUNA", "PASEO AZUL", "CLUB MAREA", "RADIO COSTA", "CAFÉ PALMA"]
-	var tones := [Color("#e7aab6"), Color("#84c3b9"), Color("#ece0bf"), Color("#a2b5dc")]
-	for row in range(6):
-		var z := -54.0 + row * 21.0
-		for col in range(4):
-			var x := -18.0 - col * 20.5
-			_facade(Vector3(x, 0, z), rng.randf_range(9.0, 20.0), tones[(row + col) % 4], signs[row] if col == 0 else "")
-		_palm(Vector3(11.0, 0.0, z + 3.0), rng.randf_range(4.2, 6.5))
-		_lamp(Vector3(8.6, 0, z - 4.0), Color("#ffb1ae") if row % 2 == 0 else Color("#68d7ff"))
+	var shared: Dictionary = SharedMap.cargar("res://mapa_compartido/mapa_compartido.json")
+	if shared.is_empty():
+		_build_fallback_district()
+	else:
+		var coast: Dictionary = shared["distritos"]["costa_violeta"]
+		for e: Dictionary in coast["edificios"]:
+			_facade(Vector3(float(e["x"]), 0, float(e["z"])), float(e["alto"]), Color(str(e["tono"])), str(e.get("letrero", "")))
+		for p: Dictionary in coast["palmeras"]:
+			_palm(Vector3(float(p["x"]), 0, float(p["z"])), float(p["alto"]))
+		for l: Dictionary in coast["farolas"]:
+			_lamp(Vector3(float(l["x"]), 0, float(l["z"])), Color(str(l["color"])))
 	for i in 30:
 		_box(self, Vector3(27.8, 0.34, -75 + i * 5.1), Vector3(0.23, 0.75, 0.23), Color("#826d78"))
 	_box(self, Vector3(27.8, 0.72, -1), Vector3(0.23, 0.11, 149), Color("#826d78"))
@@ -151,6 +154,17 @@ func _build_district() -> void:
 	for z: float in [-83.5, 77.0]:
 		var boundary := _box(self, Vector3(-42, 0.6, z), Vector3(144, 1.3, 0.3), paving, true)
 		boundary.hide()
+
+func _build_fallback_district() -> void:
+	var signs := ["HOTEL VIOLETA", "SALON LUNA", "PASEO AZUL", "CLUB MAREA", "RADIO COSTA", "CAFÉ PALMA"]
+	var tones := [Color("#e7aab6"), Color("#84c3b9"), Color("#ece0bf"), Color("#a2b5dc")]
+	for row in range(6):
+		var z := -54.0 + row * 21.0
+		for col in range(4):
+			var x := -18.0 - col * 20.5
+			_facade(Vector3(x, 0, z), rng.randf_range(9.0, 20.0), tones[(row + col) % 4], signs[row] if col == 0 else "")
+		_palm(Vector3(11.0, 0.0, z + 3.0), rng.randf_range(4.2, 6.5))
+		_lamp(Vector3(8.6, 0, z - 4.0), Color("#ffb1ae") if row % 2 == 0 else Color("#68d7ff"))
 
 func _facade(at: Vector3, height: float, tint: Color, title: String) -> void:
 	var b := Node3D.new()
